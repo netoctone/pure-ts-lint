@@ -192,6 +192,8 @@ Additional files/folders to ignore can be defined in a config file `purelint.con
 
 It is passed to `node:fs` `globSync`'s `exclude` option.
 
+Negation patterns (e.g. '!file.ts') are not supported.
+
 ## Bulk suppressions
 
 Intended for gradual legacy codebase improvement that has too many rule violations to fix or disable at once.

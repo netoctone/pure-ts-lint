@@ -4,6 +4,19 @@ import { existsSync, globSync, readFileSync } from 'node:fs';
 import { parseAndLint } from './parser.ts';
 import { suppress, type FileAndErrs } from './suppress.ts';
 
+// ptsl-disable-next-line typecast
+const [versionMajor, versionMinor] = process.versions.node
+  .split('.')
+  .map((v) => parseInt(v, 10)) as [number, number, number];
+if (
+  versionMajor < 22 ||
+  (versionMajor === 22 && versionMinor < 14) ||
+  (versionMajor === 23 && versionMinor < 7)
+) {
+  console.log('minimum supported node version is 22.14.0 or 23.7.0');
+  process.exit(1);
+}
+
 const lintJS = process.argv.includes('--js');
 
 const configFile = `${process.cwd()}/purelint.config.json`;
