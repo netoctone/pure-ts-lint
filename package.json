@@ -10,6 +10,7 @@
   },
   "keywords": [
     "typescript",
+    "javascript",
     "lint",
     "eslint",
     "functional-programming",
@@ -35,7 +36,7 @@
     "release": "npm run build && npm publish",
     "watch": "tsc --noEmit --watch -p tsconfig.json",
     "build": "tsc -p tsconfig.json",
-    "lint": "src/lint.ts && echo 'ptsl done!\n' && oxlint",
+    "lint": "src/lint.ts && echo 'ptsl done!' && oxlint",
     "test": "vitest test",
     "test:tsc": "tsc --noEmit --watch -p tsconfig.test.json"
   },
@@ -49,5 +50,8 @@
     "prettier": "3.9.6",
     "typescript": "7.0.2",
     "vitest": "5.0.2"
+  },
+  "engines": {
+    "node": ">=22.14.0"
   }
 }
