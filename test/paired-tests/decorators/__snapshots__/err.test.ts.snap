@@ -1,0 +1,26 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`decorators err > should work 1`] = `
+[
+  {
+    "errs": [
+      {
+        "line": "1:35 @classDecorator({ expr: (val) => (val += 1) })",
+        "msg": "Do not reassign variable's value unless absolutely necessary.",
+        "rule": "pure-ts/immutable",
+      },
+      {
+        "line": "3:37   @methodDecorator({ expr: (val) => val++ })",
+        "msg": "Do not change variable's value unless absolutely necessary.",
+        "rule": "pure-ts/immutable",
+      },
+      {
+        "line": "6:31   @propertyDecorator((val) => val--)",
+        "msg": "Do not change variable's value unless absolutely necessary.",
+        "rule": "pure-ts/immutable",
+      },
+    ],
+    "file": "/Users/evgeniyokhrimenko/work/creation/2026/pure-ts-lint/test/paired-tests/decorators/fixture-err/err.ts",
+  },
+]
+`;

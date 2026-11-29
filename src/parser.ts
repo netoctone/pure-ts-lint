@@ -150,6 +150,10 @@ const findFnBodyDisabledRules = (ctx: LinterContext, fnNode: T.Span): DisabledLi
 // they are not arrow functions because of complex cross-dependencies that are much easier with js `function` hoisting https://developer.mozilla.org/en-US/docs/Glossary/Hoisting
 // that is, `const`/`let` in most cases are better than `var`/`function`, but not always.
 
+function parseDecorators(ctx: LinterContext, decorators: T.Decorator[]): LintErr[] {
+  return decorators.flatMap((dec) => parseExpression(ctx, dec.expression));
+}
+
 function parseFunction(ctx: LinterContext, node: T.Function): LintErr[] {
   const fnBodyDisabledRules = findFnBodyDisabledRules(ctx, node);
   const newCtx = fnBodyDisabledRules ? { ...ctx, fnBodyDisabledRules } : ctx;
@@ -161,7 +165,10 @@ function parseFunction(ctx: LinterContext, node: T.Function): LintErr[] {
 }
 
 function parseClass(ctx: LinterContext, node: T.Class): LintErr[] {
-  return node.body.body.flatMap((itemNode) => parseClassBodyNode(ctx, itemNode));
+  return [
+    ...parseDecorators(ctx, node.decorators),
+    ...node.body.body.flatMap((itemNode) => parseClassBodyNode(ctx, itemNode))
+  ];
 }
 
 function parseDeclaration(ctx: LinterContext, node: T.Declaration): LintErr[] {
@@ -514,26 +521,26 @@ function parseClassPropertyDefinition(ctx: LinterContext, node: T.PropertyDefini
     return [];
   };
 
-  const mainErrs = getMainErrs();
-  const valueExpressionErrs = node.value ? parseExpression(ctx, node.value) : [];
-
-  if (valueExpressionErrs.length) {
-    return [...mainErrs, ...valueExpressionErrs];
-  } else {
-    return mainErrs;
-  }
+  return [
+    ...parseDecorators(ctx, node.decorators),
+    ...getMainErrs(),
+    ...(node.value ? parseExpression(ctx, node.value) : [])
+  ];
 }
 
 function parseClassBodyNode(ctx: LinterContext, node: T.ClassElement): LintErr[] {
   switch (node.type) {
     case 'MethodDefinition':
-      if (node.value.body) {
-        return parseBody(ctx, node.value.body.body);
-      }
-      return [];
+      return [
+        ...parseDecorators(ctx, node.decorators),
+        ...(node.value.body ? parseBody(ctx, node.value.body.body) : [])
+      ];
     case 'PropertyDefinition':
       return parseClassPropertyDefinition(ctx, node);
     case 'StaticBlock':
+      // TODO: need to process this?
+      return [];
+    case 'AccessorProperty':
       // TODO: need to process this?
       return [];
     default:
