@@ -41,15 +41,15 @@
     "test:tsc": "tsc --noEmit --watch -p tsconfig.test.json"
   },
   "dependencies": {
-    "oxc-parser": "0.150.0"
+    "oxc-parser": "^0.160.0"
   },
   "devDependencies": {
-    "@oxc-project/types": "0.150.0",
-    "@types/node": "26.2.0",
-    "oxlint": "1.83.0",
-    "prettier": "3.9.6",
-    "typescript": "7.0.2",
-    "vitest": "5.0.2"
+    "@oxc-project/types": "^0.160.0",
+    "@types/node": "26.6.12",
+    "oxlint": "1.99.0",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=22.14.0"
