@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { parseSync } from 'oxc-parser';
 import type * as T from 'oxc-parser';
 
-type LintRule = 'pure-ts/immutable' | 'pure-ts/typecast';
+type LintRule = 'pure-ts/immutable' | 'pure-ts/mutator-fn' | 'pure-ts/typecast';
 
 type DisabledLintRule = LintRule | 'all';
 
@@ -12,6 +12,7 @@ type MapRowToDisabledRules = Map<number, DisabledLintRule[]>; // 0-based row num
 // (that all string literals comprising LintRule type union are present in object without exception):
 const allLintRules: Record<LintRule, boolean> = {
   ['pure-ts/immutable']: true,
+  ['pure-ts/mutator-fn']: true,
   ['pure-ts/typecast']: true
 };
 
@@ -282,6 +283,33 @@ function parseAssignmentTarget(ctx: LinterContext, node: T.AssignmentTarget): Li
       });
 }
 
+const objectStaticMutatorMethods = new Set(['assign', 'defineProperty', 'defineProperties']);
+
+function parseCallExpression(ctx: LinterContext, node: T.CallExpression): LintErr[] {
+  const getStandardMutatorErrs = (): LintErr[] => {
+    const callee = node.callee;
+    if (
+      callee.type === 'MemberExpression' &&
+      callee.object.type === 'Identifier' &&
+      callee.object.name === 'Object' &&
+      callee.property.type === 'Identifier' &&
+      objectStaticMutatorMethods.has(callee.property.name)
+    ) {
+      return filterLintErr(ctx, {
+        rule: 'pure-ts/mutator-fn',
+        node: callee.property,
+        msg: `Do not call mutator Object.${callee.property.name}(_oldObject_) - instead create a new object via object literal with spread syntax - like { ..._oldObject_, _newField_: _newValue_ }`
+      });
+    }
+    return [];
+  };
+  return [
+    ...getStandardMutatorErrs(),
+    ...parseExpression(ctx, node.callee),
+    ...parseArguments(ctx, node.arguments)
+  ];
+}
+
 function parseExpression(ctx: LinterContext, node: T.Expression): LintErr[] {
   // node.type not processing:
   // ChainExpression, ImportExpression, TaggedTemplateExpression,
@@ -314,7 +342,7 @@ function parseExpression(ctx: LinterContext, node: T.Expression): LintErr[] {
         ...parseExpression(ctx, node.right)
       ];
     case 'CallExpression':
-      return [...parseExpression(ctx, node.callee), ...parseArguments(ctx, node.arguments)];
+      return parseCallExpression(ctx, node);
     case 'ChainExpression':
       return parseExpression(ctx, node.expression);
     case 'ClassExpression':

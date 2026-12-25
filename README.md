@@ -95,6 +95,24 @@ class Component {
 }
 ```
 
+### pure-ts/mutator-fn
+
+Examples of _incorrect_ code:
+
+```ts
+const oldObject = { f: 1 };
+Object.assign(oldObject, { g: 2 });
+Object.defineProperty(oldObject, 'h', { value: 3 });
+Object.defineProperties(oldObject, { i: { value: 4 } });
+```
+
+Examples of _correct_ code for pure-ts/mutator-fn rule:
+
+```ts
+const oldObject = { f: 1 };
+const newObject = { ...oldObject, g: 2 };
+```
+
 ### pure-ts/typecast
 
 Examples of _incorrect_ code:
