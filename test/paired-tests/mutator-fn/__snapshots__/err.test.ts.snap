@@ -1,0 +1,26 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`mutator-fn err > should work 1`] = `
+[
+  {
+    "errs": [
+      {
+        "line": "2:8 Object.assign(oldObject, { g: 2 });",
+        "msg": "Do not call mutator Object.assign(_oldObject_) - instead create a new object via object literal with spread syntax - like { ..._oldObject_, _newField_: _newValue_ }",
+        "rule": "pure-ts/mutator-fn",
+      },
+      {
+        "line": "3:8 Object.defineProperty(oldObject, 'h', { value: 3 });",
+        "msg": "Do not call mutator Object.defineProperty(_oldObject_) - instead create a new object via object literal with spread syntax - like { ..._oldObject_, _newField_: _newValue_ }",
+        "rule": "pure-ts/mutator-fn",
+      },
+      {
+        "line": "4:8 Object.defineProperties(oldObject, { i: { value: 4 } });",
+        "msg": "Do not call mutator Object.defineProperties(_oldObject_) - instead create a new object via object literal with spread syntax - like { ..._oldObject_, _newField_: _newValue_ }",
+        "rule": "pure-ts/mutator-fn",
+      },
+    ],
+    "file": "/Users/evgeniyokhrimenko/work/creation/2026/pure-ts-lint/test/paired-tests/mutator-fn/fixture-err/err.ts",
+  },
+]
+`;
