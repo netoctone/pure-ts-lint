@@ -19,6 +19,11 @@ exports[`mutator-fn err > should work 1`] = `
         "msg": "Do not call mutator Object.defineProperties(_oldObject_) - instead create a new object via object literal with spread syntax - like { ..._oldObject_, _newField_: _newValue_ }",
         "rule": "pure-ts/mutator-fn",
       },
+      {
+        "line": "5:8 Object.setPrototypeOf(oldObject, oldObject.__proto__);",
+        "msg": "Do not call mutator Object.setPrototypeOf(_oldObject_) - instead create a new object via object literal with spread syntax - like { ..._oldObject_, _newField_: _newValue_ }",
+        "rule": "pure-ts/mutator-fn",
+      },
     ],
     "file": "test/paired-tests/mutator-fn/fixture-err/err.ts",
   },

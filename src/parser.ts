@@ -283,7 +283,12 @@ function parseAssignmentTarget(ctx: LinterContext, node: T.AssignmentTarget): Li
       });
 }
 
-const objectStaticMutatorMethods = new Set(['assign', 'defineProperty', 'defineProperties']);
+const objectStaticMutatorMethods = new Set([
+  'assign',
+  'defineProperty',
+  'defineProperties',
+  'setPrototypeOf'
+]);
 
 function parseCallExpression(ctx: LinterContext, node: T.CallExpression): LintErr[] {
   const getStandardMutatorErrs = (): LintErr[] => {

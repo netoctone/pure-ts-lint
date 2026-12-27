@@ -97,13 +97,16 @@ class Component {
 
 ### pure-ts/mutator-fn
 
+Bans standard built-in mutator functions like `Object.assign()`.
+
 Examples of _incorrect_ code:
 
 ```ts
 const oldObject = { f: 1 };
-Object.assign(oldObject, { g: 2 });
-Object.defineProperty(oldObject, 'h', { value: 3 });
+Object.assign(oldObject, { g: 2 }); //  Do not call mutator Object.assign(_oldObject_) - instead create a new object via object literal with spread syntax - like { ..._oldObject_, _newField_: _newValue_ }
+Object.defineProperty(oldObject, 'h', { value: 3 }); // Do not call mutator Object.defineProperty(_oldObject_) - instead create a new object via object literal with spread syntax - like { ..._oldObject_, _newField_: _newValue_ }
 Object.defineProperties(oldObject, { i: { value: 4 } });
+Object.setPrototypeOf(oldObject, oldObject.__proto__);
 ```
 
 Examples of _correct_ code for pure-ts/mutator-fn rule:
