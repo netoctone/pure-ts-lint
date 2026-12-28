@@ -1,64 +1,18 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 import type { LintError } from './parser.ts';
+import {
+  type SubrootDirsTree,
+  genSubrootDirsTree,
+  findClosestSubrootDir
+} from './subroot-dirs-tree.ts';
 
 export interface FileAndErrs {
   file: string;
   errs: LintError[];
 }
 
-interface DirsTree {
-  suppressFile?: string;
-  nodes: { [folder: string]: DirsTree };
-}
-
 const PTSL_SUPPRESSIONS_JSON = 'ptsl-suppressions.json' as const;
-
-const getPathParts = (file: string): string[] => {
-  // ptsl-disable-fn mutator-fn
-  const parts = file.split('/');
-  parts.pop();
-  if (parts[0] === '') {
-    parts.shift();
-  }
-  return parts;
-};
-
-const genDirsTree = (packages: string[]): DirsTree => {
-  // ptsl-disable-fn immutable
-  const dirsTree: DirsTree = { nodes: {} };
-  for (const packageFile of packages) {
-    const parts = getPathParts(packageFile);
-    let node = dirsTree;
-    for (const part of parts) {
-      node = node.nodes[part] ||= { nodes: {} };
-    }
-    const suppressFileDir = packageFile.substring(
-      0,
-      packageFile.length - 'package.json'.length - 1
-    );
-    node.suppressFile = `${suppressFileDir}/${PTSL_SUPPRESSIONS_JSON}`;
-  }
-  return dirsTree;
-};
-
-const findClosestSuppressFile = (tsFile: string, dirsTree: DirsTree): string => {
-  // ptsl-disable-fn immutable
-  const parts = getPathParts(tsFile);
-  let suppressFile = dirsTree.suppressFile || '';
-  let node = dirsTree;
-  for (const part of parts) {
-    const nextNode = node.nodes[part];
-    if (!nextNode) {
-      break;
-    }
-    node = nextNode;
-    if (node.suppressFile) {
-      suppressFile = node.suppressFile;
-    }
-  }
-  return suppressFile;
-};
 
 interface RuleSuppData {
   max: number;
@@ -111,7 +65,7 @@ export const suppress = (
     return filesErrs;
   }
 
-  const dirsTree: DirsTree = genDirsTree(packages);
+  const dirsTree: SubrootDirsTree = genSubrootDirsTree(packages);
 
   const suppFileToItsContent: SuppressFileToContentMap =
     isSuppress || isSuppressPrune
@@ -121,7 +75,7 @@ export const suppress = (
   const remainingFilesErrsWithNulls = filesErrs.map((fileAndErrs) => {
     const { file, errs } = fileAndErrs;
     const fileRelative = file.substring(rootDir.length + 1);
-    const suppressFile = findClosestSuppressFile(file, dirsTree);
+    const suppressFile = `${findClosestSubrootDir(file, dirsTree)}/${PTSL_SUPPRESSIONS_JSON}`;
     const fileLiveErrorsCounts = genSingleFileRuleErrorsCounts(errs);
 
     if (isSuppress || isSuppressPrune) {
