@@ -185,6 +185,24 @@ function parseClass(ctx: LinterContext, node: T.Class): LintErr[] {
   ];
 }
 
+function parseVariableDeclaration(ctx: LinterContext, node: T.VariableDeclaration): LintErr[] {
+  // initial value(s) for var, let, const, using, await using:
+  const initValueErrs = node.declarations.flatMap((itemNode) =>
+    itemNode.init ? parseExpression(ctx, itemNode.init) : []
+  );
+  // TODO: potentially worth to also ban `using`, `await using`
+  if (node.kind === 'let' || node.kind === 'var') {
+    const declarationKeywordErrs = filterLintErr(ctx, {
+      rule: 'pure-ts/immutable',
+      node,
+      msg: 'Do not use let/var - only use const (or explicit disable comment)'
+    });
+    return [...declarationKeywordErrs, ...initValueErrs];
+  } else {
+    return initValueErrs;
+  }
+}
+
 function parseDeclaration(ctx: LinterContext, node: T.Declaration): LintErr[] {
   switch (node.type) {
     case 'ClassDeclaration':
@@ -196,18 +214,7 @@ function parseDeclaration(ctx: LinterContext, node: T.Declaration): LintErr[] {
     case 'TSEmptyBodyFunctionExpression':
       return parseFunction(ctx, node);
     case 'VariableDeclaration':
-      if (node.kind === 'let' || node.kind === 'var') {
-        return filterLintErr(ctx, {
-          rule: 'pure-ts/immutable',
-          node,
-          msg: 'Do not use let/var - only use const (or explicit disable comment)'
-        });
-      }
-      // TODO: potentially worth to ban `using`, `await using`
-      // const, using, await using:
-      return node.declarations.flatMap((itemNode) =>
-        itemNode.init ? parseExpression(ctx, itemNode.init) : []
-      );
+      return parseVariableDeclaration(ctx, node);
     default:
       return [];
   }

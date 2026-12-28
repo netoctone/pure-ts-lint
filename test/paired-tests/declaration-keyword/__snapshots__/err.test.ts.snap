@@ -1,0 +1,21 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`declaration-keyword err > should work 1`] = `
+[
+  {
+    "errs": [
+      {
+        "line": "1:1 let fn = () => {",
+        "msg": "Do not use let/var - only use const (or explicit disable comment)",
+        "rule": "pure-ts/immutable",
+      },
+      {
+        "line": "2:3   var x = 1;",
+        "msg": "Do not use let/var - only use const (or explicit disable comment)",
+        "rule": "pure-ts/immutable",
+      },
+    ],
+    "file": "test/paired-tests/declaration-keyword/fixture-err/err.ts",
+  },
+]
+`;
