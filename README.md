@@ -97,7 +97,20 @@ class Component {
 
 ### pure-ts/mutator-fn
 
-Bans standard built-in mutator functions like `Object.assign()`.
+Bans standard built-in `Object` mutator functions like `Object.assign()`.
+
+If "typeUnawareArrayMutators" option is enabled for this rule in `purelint.config.json`:
+
+```json
+{
+  "rules": {
+    "pure-ts/mutator-fn": { "typeUnawareArrayMutators": true }
+  }
+}
+```
+
+then it will also ban `Array.prototype` mutator functions like `Array.prototype.push()`.
+Beware that this option also bans non-mutator methods with same names as array mutator methods (copyWithin, fill, pop, push, reverse, shift, sort, splice, unshift), since the implementation that is simple and fast is not aware of types.
 
 Examples of _incorrect_ code:
 
@@ -109,11 +122,37 @@ Object.defineProperties(oldObject, { i: { value: 4 } });
 Object.setPrototypeOf(oldObject, oldObject.__proto__);
 ```
 
+Examples of _incorrect_ code for pure-ts/mutator-fn rule when "typeUnawareArrayMutators" enabled:
+
+```ts
+const arr = [1, 2, 3];
+[1, 2, 3].copyWithin(0, 1); // Do not call mutator Array.prototype.copyWithin - instead create a new array - like via [..._arr_.slice(), ..._arr_.slice()]
+[1, 2].fill(1); // Do not call mutator Array.prototype.fill - instead create a new array - like via _arr_.map()
+new Array(2).pop(); // Do not call mutator Array.prototype.pop - instead create a new array - like via _arr_.slice(0, _arr_.length - 1)
+arr.push(4); // Do not call mutator Array.prototype.push - instead create a new array - like via [..._arr_, _newValue_]
+arr.reverse(); // Do not call mutator Array.prototype.reverse - instead create a new array via _arr_.toReversed()
+arr.shift(); // Do not call mutator Array.prototype.shift - instead create a new array via _arr_.slice(1)
+arr.sort((a, b) => a - b); // Do not call mutator Array.prototype.sort - instead create a new array via _arr_.toSorted()
+arr.splice(1, 1); // Do not call mutator Array.prototype.splice - instead create a new array via _arr_.toSpliced()
+arr.unshift(0); // Do not call mutator Array.prototype.unshift - instead create a new array - like via [_newValue_, ..._arr_]
+```
+
 Examples of _correct_ code for pure-ts/mutator-fn rule:
 
 ```ts
 const oldObject = { f: 1 };
 const newObject = { ...oldObject, g: 2 };
+
+const arr = [1, 2, 3];
+const copyWithin = [...arr.slice(1), ...arr.slice(2)];
+const fill = arr.map(() => 1);
+const pop = arr.slice(0, arr.length - 1);
+const push = [...arr, 4];
+const reverse = arr.toReversed();
+const shift = arr.slice(1);
+const sort = arr.toSorted((a, b) => b - a);
+const splice = arr.toSpliced(1, 1);
+const unshift = [0, ...arr];
 ```
 
 ### pure-ts/typecast

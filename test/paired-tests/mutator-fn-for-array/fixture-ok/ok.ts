@@ -1,0 +1,10 @@
+const arr = [1, 2, 3];
+const copyWithin = [...arr.slice(1), ...arr.slice(2)];
+const fill = arr.map(() => 1);
+const pop = arr.slice(0, arr.length - 1);
+const push = [...arr, 4];
+const reverse = arr.toReversed();
+const shift = arr.slice(1);
+const sort = arr.toSorted((a, b) => b - a);
+const splice = arr.toSpliced(1, 1);
+const unshift = [0, ...arr];

@@ -5,13 +5,14 @@ declare const console: { log: Mock<(...args: unknown[]) => void> };
 
 const cwdPathLen = process.cwd().length;
 
-export const testOkFixture = (pairedTestFolderPath: string): void => {
-  const folder = pairedTestFolderPath.split('/').pop();
-  describe(`${folder} ok`, () => {
+export const testOkFixture = (fixtureDir: string): void => {
+  const pathParts = fixtureDir.split('/');
+  const testName = pathParts[pathParts.length - 2];
+  describe(`${testName} ok`, () => {
     it('should work', () => {
       // ptsl-disable-fn immutable
       process.exit = vi.fn();
-      process.cwd = () => `${pairedTestFolderPath}/fixture-ok`;
+      process.cwd = () => fixtureDir;
       console.log = vi.fn();
       const { remainingFilesErrs } = require(`${__dirname}/../../src/lint.ts`);
 
@@ -25,13 +26,14 @@ export const testOkFixture = (pairedTestFolderPath: string): void => {
   });
 };
 
-export const testErrFixture = (pairedTestFolderPath: string): void => {
-  const folder = pairedTestFolderPath.split('/').pop();
-  describe(`${folder} err`, () => {
+export const testErrFixture = (fixtureDir: string): void => {
+  const pathParts = fixtureDir.split('/');
+  const testName = pathParts[pathParts.length - 2];
+  describe(`${testName} err`, () => {
     it('should work', () => {
       // ptsl-disable-fn immutable
       process.exit = vi.fn();
-      process.cwd = () => `${pairedTestFolderPath}/fixture-err`;
+      process.cwd = () => fixtureDir;
       console.log = vi.fn();
       const { remainingFilesErrs } = require(`${__dirname}/../../src/lint.ts`);
 

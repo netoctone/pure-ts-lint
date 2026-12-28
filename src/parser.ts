@@ -2,6 +2,18 @@ import { readFileSync } from 'node:fs';
 import { parseSync } from 'oxc-parser';
 import type * as T from 'oxc-parser';
 
+export const arrayMutators = new Set([
+  'copyWithin',
+  'fill',
+  'pop',
+  'push',
+  'reverse',
+  'shift',
+  'sort',
+  'splice',
+  'unshift'
+]);
+
 type LintRule = 'pure-ts/immutable' | 'pure-ts/mutator-fn' | 'pure-ts/typecast';
 
 type DisabledLintRule = LintRule | 'all';
@@ -27,6 +39,7 @@ interface LinterContext {
   // in the following Map:
   rowToTopFnBodyComment: MapRowToDisabledRules;
   fnBodyDisabledRules: DisabledLintRule[];
+  typeUnawareArrayMutators: Set<string>;
 }
 
 // internal
@@ -290,6 +303,30 @@ const objectStaticMutatorMethods = new Set([
   'setPrototypeOf'
 ]);
 
+const getArrayMutatorErrMsgAdviceExample = (mutatorFn: string): string => {
+  switch (mutatorFn) {
+    case 'copyWithin':
+      return ' - like via [..._arr_.slice(), ..._arr_.slice()]';
+    case 'fill':
+      return ' - like via _arr_.map()';
+    case 'pop':
+      return ' - like via _arr_.slice(0, _arr_.length - 1)';
+    case 'push':
+      return ' - like via [..._arr_, _newValue_]';
+    case 'reverse':
+      return ' via _arr_.toReversed()';
+    case 'shift':
+      return ' via _arr_.slice(1)';
+    case 'sort':
+      return ' via _arr_.toSorted()';
+    case 'splice':
+      return ' via _arr_.toSpliced()';
+    case 'unshift':
+      return ' - like via [_newValue_, ..._arr_]';
+  }
+  return '';
+};
+
 function parseCallExpression(ctx: LinterContext, node: T.CallExpression): LintErr[] {
   const getStandardMutatorErrs = (): LintErr[] => {
     const callee = node.callee;
@@ -304,6 +341,18 @@ function parseCallExpression(ctx: LinterContext, node: T.CallExpression): LintEr
         rule: 'pure-ts/mutator-fn',
         node: callee.property,
         msg: `Do not call mutator Object.${callee.property.name}(_oldObject_) - instead create a new object via object literal with spread syntax - like { ..._oldObject_, _newField_: _newValue_ }`
+      });
+    }
+
+    if (
+      callee.type === 'MemberExpression' &&
+      callee.property.type === 'Identifier' &&
+      ctx.typeUnawareArrayMutators.has(callee.property.name)
+    ) {
+      return filterLintErr(ctx, {
+        rule: 'pure-ts/mutator-fn',
+        node: callee.property,
+        msg: `Do not call mutator Array.prototype.${callee.property.name} - instead create a new array${getArrayMutatorErrMsgAdviceExample(callee.property.name)}`
       });
     }
     return [];
@@ -649,6 +698,7 @@ const genRowToDisabledRules = (
       const rulesValid = rules.filter((rule): rule is LintRule => rule in allLintRules);
       const rulesInvalid = rules.filter((rule) => !(rule in allLintRules));
       if (rulesInvalid.length) {
+        // ptsl-disable-next-line mutator-fn
         lintErrsForInvalidRule.push({
           // ptsl-disable-next-line typecast
           rule: 'disable-invalid-rule' as LintRule, // this is not correct cast, but no real harm
@@ -677,7 +727,10 @@ const genRowToDisabledRules = (
   };
 };
 
-export const parseAndLint = (filePath: string): LintError[] => {
+export const parseAndLint = (
+  filePath: string,
+  config: Pick<LinterContext, 'typeUnawareArrayMutators'>
+): LintError[] => {
   const bytes = readFileSync(filePath);
   const programString = bytes.toString();
   const { program: programAST, comments } = parseSync(filePath, programString);
@@ -693,7 +746,8 @@ export const parseAndLint = (filePath: string): LintError[] => {
     filePosToRow,
     rowToDisabledRules,
     rowToTopFnBodyComment,
-    fnBodyDisabledRules: []
+    fnBodyDisabledRules: [],
+    typeUnawareArrayMutators: config.typeUnawareArrayMutators
   };
   const lintErrs = parseBody(context, programAST.body);
 

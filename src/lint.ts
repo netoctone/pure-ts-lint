@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { existsSync, globSync, readFileSync } from 'node:fs';
 
-import { parseAndLint } from './parser.ts';
+import { arrayMutators, parseAndLint } from './parser.ts';
 import { suppress, type FileAndErrs } from './suppress.ts';
 
 // ptsl-disable-next-line typecast
@@ -61,8 +61,10 @@ const files = globSync(
   globConfig
 );
 
+const typeUnawareArrayMutatorsRaw = config.rules?.['pure-ts/mutator-fn']?.typeUnawareArrayMutators;
+const typeUnawareArrayMutators = typeUnawareArrayMutatorsRaw ? arrayMutators : new Set<string>();
 const filesErrs = files
-  .map((file) => ({ file, errs: parseAndLint(file) }))
+  .map((file) => ({ file, errs: parseAndLint(file, { typeUnawareArrayMutators }) }))
   .filter(({ errs }) => errs.length > 0);
 
 // prettier-ignore

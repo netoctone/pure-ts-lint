@@ -1,0 +1,56 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`mutator-fn-for-array err > should work 1`] = `
+[
+  {
+    "errs": [
+      {
+        "line": "2:11 [1, 2, 3].copyWithin(0, 1);",
+        "msg": "Do not call mutator Array.prototype.copyWithin - instead create a new array - like via [..._arr_.slice(), ..._arr_.slice()]",
+        "rule": "pure-ts/mutator-fn",
+      },
+      {
+        "line": "3:8 [1, 2].fill(1);",
+        "msg": "Do not call mutator Array.prototype.fill - instead create a new array - like via _arr_.map()",
+        "rule": "pure-ts/mutator-fn",
+      },
+      {
+        "line": "4:14 new Array(2).pop();",
+        "msg": "Do not call mutator Array.prototype.pop - instead create a new array - like via _arr_.slice(0, _arr_.length - 1)",
+        "rule": "pure-ts/mutator-fn",
+      },
+      {
+        "line": "5:5 arr.push(4);",
+        "msg": "Do not call mutator Array.prototype.push - instead create a new array - like via [..._arr_, _newValue_]",
+        "rule": "pure-ts/mutator-fn",
+      },
+      {
+        "line": "6:5 arr.reverse();",
+        "msg": "Do not call mutator Array.prototype.reverse - instead create a new array via _arr_.toReversed()",
+        "rule": "pure-ts/mutator-fn",
+      },
+      {
+        "line": "7:5 arr.shift();",
+        "msg": "Do not call mutator Array.prototype.shift - instead create a new array via _arr_.slice(1)",
+        "rule": "pure-ts/mutator-fn",
+      },
+      {
+        "line": "8:5 arr.sort((a, b) => a - b);",
+        "msg": "Do not call mutator Array.prototype.sort - instead create a new array via _arr_.toSorted()",
+        "rule": "pure-ts/mutator-fn",
+      },
+      {
+        "line": "9:5 arr.splice(1, 1);",
+        "msg": "Do not call mutator Array.prototype.splice - instead create a new array via _arr_.toSpliced()",
+        "rule": "pure-ts/mutator-fn",
+      },
+      {
+        "line": "10:5 arr.unshift(0);",
+        "msg": "Do not call mutator Array.prototype.unshift - instead create a new array - like via [_newValue_, ..._arr_]",
+        "rule": "pure-ts/mutator-fn",
+      },
+    ],
+    "file": "test/paired-tests/mutator-fn-for-array/fixture-err/err.ts",
+  },
+]
+`;

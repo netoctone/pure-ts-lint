@@ -1,3 +1,3 @@
 import { testErrFixture } from '../utils.ts';
 
-testErrFixture(__dirname);
+testErrFixture(`${__dirname}/fixture-err`);

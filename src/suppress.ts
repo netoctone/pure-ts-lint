@@ -15,6 +15,7 @@ interface DirsTree {
 const PTSL_SUPPRESSIONS_JSON = 'ptsl-suppressions.json' as const;
 
 const getPathParts = (file: string): string[] => {
+  // ptsl-disable-fn mutator-fn
   const parts = file.split('/');
   parts.pop();
   if (parts[0] === '') {
@@ -158,6 +159,7 @@ export const suppress = (
   if (isSuppressInit || (isSuppressPrune && remainingFilesErrs.length === 0)) {
     suppFileToItsContent.forEach((content, suppressFile) => {
       const contentSorted = Object.fromEntries(
+        // ptsl-disable-next-line mutator-fn
         Object.entries(content).sort(([aFile], [bFile]) => aFile.localeCompare(bFile))
       );
       writeFileSync(suppressFile, `${JSON.stringify(contentSorted, null, 2)}\n`);

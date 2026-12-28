@@ -1,0 +1,5 @@
+{
+  "rules": {
+    "pure-ts/mutator-fn": { "typeUnawareArrayMutators": true }
+  }
+}
