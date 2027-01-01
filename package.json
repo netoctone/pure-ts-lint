@@ -33,7 +33,7 @@
     "README.md"
   ],
   "scripts": {
-    "release": "npm run build && npm publish",
+    "release": "node -e \"require('node:fs').rmSync('./dist', { recursive: true, force: true })\" && npm run build && npm publish",
     "watch": "tsc --noEmit --watch -p tsconfig.json",
     "build": "tsc -p tsconfig.json",
     "lint": "src/lint.ts && echo 'ptsl done!' && oxlint",
@@ -42,6 +42,14 @@
   },
   "dependencies": {
     "oxc-parser": "^0.160.0"
+  },
+  "peerDependencies": {
+    "typescript": "^7.1.2"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@oxc-project/types": "^0.160.0",

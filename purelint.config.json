@@ -1,6 +1,6 @@
 {
   "exclude": ["test/**/fixture-err/err.ts", "test/**/fixture-ok-disabled/ok-disabled.ts"],
   "rules": {
-    "pure-ts/mutator-fn": { "typeUnawareArrayMutators": true }
+    "pure-ts/mutator-fn": { "typeAware": true, "typeUnawareArrayMutators": true }
   }
 }

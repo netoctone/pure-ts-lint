@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { parseSync } from 'oxc-parser';
 import type * as T from 'oxc-parser';
 
+import type { LintError, LintErrorBase, LintRule, NodeTypeRequired } from './types.ts';
+
 export const arrayMutators = new Set([
   'copyWithin',
   'fill',
@@ -13,8 +15,6 @@ export const arrayMutators = new Set([
   'splice',
   'unshift'
 ]);
-
-type LintRule = 'pure-ts/immutable' | 'pure-ts/mutator-fn' | 'pure-ts/typecast';
 
 type DisabledLintRule = LintRule | 'all';
 
@@ -39,20 +39,13 @@ interface LinterContext {
   // in the following Map:
   rowToTopFnBodyComment: MapRowToDisabledRules;
   fnBodyDisabledRules: DisabledLintRule[];
+  typeAwareMutators: boolean;
   typeUnawareArrayMutators: Set<string>;
 }
 
 // internal
-interface LintErr {
-  rule: LintRule;
+interface LintErr extends LintErrorBase {
   node: T.Span;
-  msg: string;
-}
-
-export interface LintError {
-  rule: LintRule;
-  line: string;
-  msg: string;
 }
 
 // utils:
@@ -303,13 +296,6 @@ function parseAssignmentTarget(ctx: LinterContext, node: T.AssignmentTarget): Li
       });
 }
 
-const objectStaticMutatorMethods = new Set([
-  'assign',
-  'defineProperty',
-  'defineProperties',
-  'setPrototypeOf'
-]);
-
 const getArrayMutatorErrMsgAdviceExample = (mutatorFn: string): string => {
   switch (mutatorFn) {
     case 'copyWithin':
@@ -334,6 +320,58 @@ const getArrayMutatorErrMsgAdviceExample = (mutatorFn: string): string => {
   return '';
 };
 
+// returns false if other more complicated expressions are used, e.g. (v = [])
+function isNewExprOrArrayExprSkipParens(ctx: LinterContext, node: T.Expression): boolean {
+  switch (node.type) {
+    case 'ArrayExpression':
+      return true;
+    case 'NewExpression':
+      return true;
+    case 'ParenthesizedExpression':
+      return isNewExprOrArrayExprSkipParens(ctx, node.expression);
+  }
+  return false;
+}
+
+function genNodeTypeRequired(
+  ctx: LinterContext,
+  calleeObject: T.Expression
+): NodeTypeRequired | undefined {
+  switch (calleeObject.type) {
+    // TODO: maybe handle 'AssignmentExpression' to resolve code like `(a = expr).push()`,
+    // but it's a path of convoluting the code further and further, because `expr` can be any expression (of arbitrary complexity)
+    // and it's not straightforward to extract it's type
+    case 'CallExpression':
+      if (calleeObject.callee.type === 'Identifier') {
+        // e.g. call expression Array(_num_) in Array(_num_).fill(_val_)
+        return { startPos: calleeObject.callee.start, typeReq: '=> Array' };
+      }
+      if (calleeObject.callee.type === 'MemberExpression') {
+        // e.g. call expression "".split(_str_) in "".split(_str_).sort()
+        return { startPos: calleeObject.callee.property.start, typeReq: '=> Array' };
+      }
+      return undefined;
+    case 'Identifier':
+      return { startPos: calleeObject.start, typeReq: 'Array' };
+    case 'MemberExpression':
+      if (!calleeObject.computed && calleeObject.property.type === 'Identifier') {
+        return { startPos: calleeObject.property.start, typeReq: 'Array' };
+      }
+      // TODO: maybe handle computed MemberExpression, to resolve code like `a[prop]`
+      return undefined;
+    case 'ParenthesizedExpression':
+      return genNodeTypeRequired(ctx, calleeObject.expression);
+  }
+  return undefined;
+}
+
+const objectStaticMutatorMethods = new Set([
+  'assign',
+  'defineProperty',
+  'defineProperties',
+  'setPrototypeOf'
+]);
+
 function parseCallExpression(ctx: LinterContext, node: T.CallExpression): LintErr[] {
   const getStandardMutatorErrs = (): LintErr[] => {
     const callee = node.callee;
@@ -354,12 +392,25 @@ function parseCallExpression(ctx: LinterContext, node: T.CallExpression): LintEr
     if (
       callee.type === 'MemberExpression' &&
       callee.property.type === 'Identifier' &&
-      ctx.typeUnawareArrayMutators.has(callee.property.name)
+      callee.object.type !== 'ThisExpression' && // in rare cases `this` can have Array type, but a reliable check may be unfeasible
+      (ctx.typeAwareMutators
+        ? arrayMutators.has(callee.property.name)
+        : ctx.typeUnawareArrayMutators.has(callee.property.name))
     ) {
+      // TODO: maybe implement and use instead `isChainStartingWithNewOrArrayExpr`
+      if (isNewExprOrArrayExprSkipParens(ctx, callee.object)) {
+        return [];
+      }
+      const nodeTypeRequired = ctx.typeAwareMutators
+        ? genNodeTypeRequired(ctx, callee.object)
+        : undefined;
+      const msgPrefix =
+        ctx.typeAwareMutators && !nodeTypeRequired ? 'If callee type is Array, ' : '';
       return filterLintErr(ctx, {
         rule: 'pure-ts/mutator-fn',
         node: callee.property,
-        msg: `Do not call mutator Array.prototype.${callee.property.name} - instead create a new array${getArrayMutatorErrMsgAdviceExample(callee.property.name)}`
+        msg: `${msgPrefix}Do not call mutator Array.prototype.${callee.property.name} - instead create a new array${getArrayMutatorErrMsgAdviceExample(callee.property.name)}`,
+        nodeTypeRequired
       });
     }
     return [];
@@ -736,7 +787,7 @@ const genRowToDisabledRules = (
 
 export const parseAndLint = (
   filePath: string,
-  config: Pick<LinterContext, 'typeUnawareArrayMutators'>
+  config: Pick<LinterContext, 'typeAwareMutators' | 'typeUnawareArrayMutators'>
 ): LintError[] => {
   const bytes = readFileSync(filePath);
   const programString = bytes.toString();
@@ -746,6 +797,8 @@ export const parseAndLint = (
   const filePosToRow = genFilePosToRow(programString);
   const { rowToDisabledRules, rowToTopFnBodyComment, lintErrsForInvalidRule } =
     genRowToDisabledRules(comments, filePosToRow);
+  // ptsl-disable-next-line mutator-fn
+  const isTsFile = !!filePath.split('.').pop()?.includes('ts');
   const context = {
     path: filePath,
     program: programString,
@@ -754,6 +807,7 @@ export const parseAndLint = (
     rowToDisabledRules,
     rowToTopFnBodyComment,
     fnBodyDisabledRules: [],
+    typeAwareMutators: config.typeAwareMutators && isTsFile,
     typeUnawareArrayMutators: config.typeUnawareArrayMutators
   };
   const lintErrs = parseBody(context, programAST.body);
@@ -761,6 +815,7 @@ export const parseAndLint = (
   return [...lintErrs, ...lintErrsForInvalidRule].map((e) => ({
     rule: e.rule,
     msg: e.msg,
-    line: getCodeLineToPrint(context, e.node)
+    line: getCodeLineToPrint(context, e.node),
+    nodeTypeRequired: e.nodeTypeRequired
   }));
 };

@@ -1,16 +1,11 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-import type { LintError } from './parser.ts';
+import type { FileAndErrs, LintError } from './types.ts';
 import {
   type SubrootDirsTree,
-  genSubrootDirsTree,
-  findClosestSubrootDir
+  findClosestSubrootDir,
+  genSubrootDirsTree
 } from './subroot-dirs-tree.ts';
-
-export interface FileAndErrs {
-  file: string;
-  errs: LintError[];
-}
 
 const PTSL_SUPPRESSIONS_JSON = 'ptsl-suppressions.json' as const;
 

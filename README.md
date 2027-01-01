@@ -126,9 +126,9 @@ Examples of _incorrect_ code for pure-ts/mutator-fn rule when "typeUnawareArrayM
 
 ```ts
 const arr = [1, 2, 3];
-[1, 2, 3].copyWithin(0, 1); // Do not call mutator Array.prototype.copyWithin - instead create a new array - like via [..._arr_.slice(), ..._arr_.slice()]
-[1, 2].fill(1); // Do not call mutator Array.prototype.fill - instead create a new array - like via _arr_.map()
-new Array(2).pop(); // Do not call mutator Array.prototype.pop - instead create a new array - like via _arr_.slice(0, _arr_.length - 1)
+arr.map((el) => el).copyWithin(0, 1); // Do not call mutator Array.prototype.copyWithin - instead create a new array - like via [..._arr_.slice(), ..._arr_.slice()]
+arr.map((el) => el).fill(1); // Do not call mutator Array.prototype.fill - instead create a new array - like via _arr_.map()
+arr.map((el) => el).pop(); // Do not call mutator Array.prototype.pop - instead create a new array - like via _arr_.slice(0, _arr_.length - 1)
 arr.push(4); // Do not call mutator Array.prototype.push - instead create a new array - like via [..._arr_, _newValue_]
 arr.reverse(); // Do not call mutator Array.prototype.reverse - instead create a new array via _arr_.toReversed()
 arr.shift(); // Do not call mutator Array.prototype.shift - instead create a new array via _arr_.slice(1)
@@ -155,6 +155,51 @@ const splice = arr.toSpliced(1, 1);
 const unshift = [0, ...arr];
 ```
 
+### typeAware pure-ts/mutator-fn
+
+Since v0.0.25 it is possible to enable type-awareness for `pure-ts/mutator-fn` rule via "typeAware" option in `purelint.config.json`:
+
+```json
+{
+  "rules": {
+    "pure-ts/mutator-fn": { "typeAware": true }
+  }
+}
+```
+
+In this case the array mutator method call errors are dropped if the callee type is proven to be different from Array.
+
+This feature depends on `typescript` 7 optional peer dependency.
+If `typescript` 7 is not installed alongside `pure-ts-lint`, "typeAware" will fail with `Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'typescript' imported from ...`
+
+Examples of _correct_ code for pure-ts/mutator-fn rule with "typeAware" enabled:
+
+```ts
+// ptsl-disable-next-line typecast
+const canvas = document.getElementById('canvas') as HTMLCanvasElement | null;
+if (canvas) {
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fill();
+  }
+}
+
+class Some {
+  sort() {
+    return this;
+  }
+}
+new Some().sort();
+```
+
+<details>
+  <summary>typeAware implementation details</summary>
+
+First the main fast linter creates candidate lint errors of array mutator method calls - to later verify that their callee type is Array.
+Then the slow `typescript` 7 is used to compile only the source files containing the candidate lint errors.
+After that the candidate lint errors with guaranteed non-Array callee type are dropped, while errors with Array or inconclusive callee type are kept.
+</details>
+
 ### pure-ts/typecast
 
 Examples of _incorrect_ code:
@@ -177,7 +222,7 @@ const x = { a: 1 } as const;
 const y = <const>{ b: 2 };
 
 const z = (array: (string | null)[]): string[] => {
-  return array.filter(v => v !== null).filter((v) => !!v);
+  return array.filter((v) => v !== null).filter((v) => !!v);
 };
 z([null, '', 'str']);
 ```
@@ -201,8 +246,8 @@ const lambda = () => {
   // ptsl-disable-fn immutable
   let x = 0;
   const increment = () => {
-    return x += 1;
-  }
+    return (x += 1);
+  };
   return increment;
 };
 

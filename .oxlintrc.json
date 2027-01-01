@@ -4,5 +4,8 @@
     "dist",
     "test/**/fixture-err/err.ts",
     "test/**/fixture-ok/ok.ts"
-  ]
+  ],
+  "rules": {
+    "only-used-in-recursion": "off"
+  }
 }

@@ -2,7 +2,10 @@
 import { existsSync, globSync, readFileSync } from 'node:fs';
 
 import { arrayMutators, parseAndLint } from './parser.ts';
-import { suppress, type FileAndErrs } from './suppress.ts';
+import { suppress } from './suppress.ts';
+import type { FileAndErrs } from './types.ts';
+
+const startAt = new Date().getTime();
 
 // ptsl-disable-next-line typecast
 const [versionMajor, versionMinor] = process.versions.node
@@ -38,6 +41,7 @@ if (process.argv.includes('-v') || process.argv.includes('--version')) {
   process.exit(0);
 }
 
+const debug = process.argv.includes('--debug');
 const lintJS = process.argv.includes('--js');
 
 const configFile = `${process.cwd()}/purelint.config.json`;
@@ -47,12 +51,14 @@ const config = {
   ...(existsSync(configFile) ? JSON.parse(readFileSync(configFile).toString()) : {})
 };
 
-const startAt = new Date().getTime();
+const typeAwareMutators = !!config.rules?.['pure-ts/mutator-fn']?.typeAware;
+const typeAware = typeAwareMutators;
+
 const globConfig = {
   exclude: Array.from(new Set(['**/node_modules', '**/dist', ...(config.exclude || [])]))
 };
 const packages = [
-  // ensure cwd() will get suppressions.json file even if cwd() doesn't contain package.json file:
+  // ensure cwd() will get ptsl-suppressions.json file even if cwd() doesn't contain package.json file:
   `${process.cwd()}/package.json`,
   ...globSync(`${process.cwd()}/**/package.json`, globConfig)
 ];
@@ -63,16 +69,37 @@ const files = globSync(
 
 const typeUnawareArrayMutatorsRaw = config.rules?.['pure-ts/mutator-fn']?.typeUnawareArrayMutators;
 const typeUnawareArrayMutators = typeUnawareArrayMutatorsRaw ? arrayMutators : new Set<string>();
-const filesErrs = files
-  .map((file) => ({ file, errs: parseAndLint(file, { typeUnawareArrayMutators }) }))
+// prettier-ignore
+const filesErrs0: FileAndErrs[] = files
+  .map((file) => ({ file, errs: parseAndLint(file, { typeAwareMutators, typeUnawareArrayMutators }) }))
   .filter(({ errs }) => errs.length > 0);
 
+const startTypeAwareAt = new Date().getTime();
+const tsconfigs = typeAware ? globSync(`${process.cwd()}/**/tsconfig.json`, globConfig) : [];
+const filesErrs = typeAware
+  ? // using dynamic import() as a way to avoid static import of optional `typescript` peer dependency
+    await import('./type-aware.ts').then(({ filterTypeAware }) =>
+      filterTypeAware(filesErrs0, tsconfigs, { debug })
+    )
+  : filesErrs0;
+
 // prettier-ignore
-export const remainingFilesErrs: FileAndErrs[] = suppress(process.argv, packages, filesErrs, process.cwd());
+const remainingFilesErrs: FileAndErrs[] = suppress(process.argv, packages, filesErrs, process.cwd());
+export const formattedFilesErrs = remainingFilesErrs
+  .filter(({ errs }) => errs.length > 0)
+  .map(({ file, errs }) => {
+    return {
+      file,
+      errs: errs.map((err) => {
+        const { nodeTypeRequired, ...errRest } = err;
+        return debug && nodeTypeRequired ? err : errRest;
+      })
+    };
+  });
 const endAt = new Date().getTime();
 
 let totalErrors = 0; // ptsl-disable-line immutable
-for (const { file, errs } of remainingFilesErrs) {
+for (const { file, errs } of formattedFilesErrs) {
   totalErrors += errs.length; // ptsl-disable-line immutable
   console.log('');
   console.log(file);
@@ -80,11 +107,15 @@ for (const { file, errs } of remainingFilesErrs) {
     console.log(err);
   }
 }
+const timeMainMsg = `Took ${endAt - startAt}ms`;
+const timeFullMsg = typeAware
+  ? `${timeMainMsg} (main: ${startTypeAwareAt - startAt}ms; type checks: ${endAt - startTypeAwareAt}ms)`
+  : timeMainMsg;
 if (totalErrors === 0) {
-  console.log(`0 errors. Took ${endAt - startAt}ms`);
+  console.log(`0 errors. ${timeFullMsg}`);
   process.exit(0);
 } else {
   console.log('');
-  console.log(`x ${totalErrors} errors. Took ${endAt - startAt}ms`);
+  console.log(`x ${totalErrors} errors. ${timeFullMsg}`);
   process.exit(1);
 }

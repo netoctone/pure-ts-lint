@@ -1,7 +1,7 @@
 const arr = [1, 2, 3];
-[1, 2, 3].copyWithin(0, 1);
-[1, 2].fill(1);
-new Array(2).pop();
+arr.map(el => el).copyWithin(0, 1);
+arr.map(el => el).fill(1);
+arr.map(el => el).pop();
 arr.push(4);
 arr.reverse();
 arr.shift();

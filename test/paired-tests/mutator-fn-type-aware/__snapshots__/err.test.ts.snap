@@ -1,0 +1,96 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`mutator-fn-type-aware err > should work 1`] = `
+[
+  {
+    "errs": [
+      {
+        "keep": true,
+        "line": "1:14 process.argv.sort();",
+        "msg": "Do not call mutator Array.prototype.sort - instead create a new array via _arr_.toSorted()",
+        "nodeTypeRequired": {
+          "startPos": 8,
+          "typeReq": "Array",
+        },
+        "rule": "pure-ts/mutator-fn",
+        "tscType": "string[]",
+      },
+      {
+        "keep": true,
+        "line": "2:11 Array(10).fill(0);",
+        "msg": "Do not call mutator Array.prototype.fill - instead create a new array - like via _arr_.map()",
+        "nodeTypeRequired": {
+          "startPos": 21,
+          "typeReq": "=> Array",
+        },
+        "rule": "pure-ts/mutator-fn",
+        "tscType": "ArrayConstructor",
+      },
+      {
+        "keep": true,
+        "line": "4:15 ([].slice(0)).sort();",
+        "msg": "Do not call mutator Array.prototype.sort - instead create a new array via _arr_.toSorted()",
+        "nodeTypeRequired": {
+          "startPos": 63,
+          "typeReq": "=> Array",
+        },
+        "rule": "pure-ts/mutator-fn",
+        "tscType": "(start?: number | undefined, end?: number | undefined) => never[]",
+      },
+      {
+        "keep": true,
+        "line": "6:3 b.sort();",
+        "msg": "Do not call mutator Array.prototype.sort - instead create a new array via _arr_.toSorted()",
+        "nodeTypeRequired": {
+          "startPos": 98,
+          "typeReq": "Array",
+        },
+        "rule": "pure-ts/mutator-fn",
+        "tscType": "string[]",
+      },
+      {
+        "line": "11:16   (c = [...b]).sort();",
+        "msg": "If callee type is Array, Do not call mutator Array.prototype.sort - instead create a new array via _arr_.toSorted()",
+        "rule": "pure-ts/mutator-fn",
+      },
+      {
+        "line": "12:23   (c = [...b].sort()).sort();",
+        "msg": "If callee type is Array, Do not call mutator Array.prototype.sort - instead create a new array via _arr_.toSorted()",
+        "rule": "pure-ts/mutator-fn",
+      },
+      {
+        "line": "16:18 obj['fieldName'].sort();",
+        "msg": "If callee type is Array, Do not call mutator Array.prototype.sort - instead create a new array via _arr_.toSorted()",
+        "rule": "pure-ts/mutator-fn",
+      },
+      {
+        "line": "19:16 obj[fieldName].sort();",
+        "msg": "If callee type is Array, Do not call mutator Array.prototype.sort - instead create a new array via _arr_.toSorted()",
+        "rule": "pure-ts/mutator-fn",
+      },
+      {
+        "line": "24:20 obj[Fields.Field1].sort();",
+        "msg": "If callee type is Array, Do not call mutator Array.prototype.sort - instead create a new array via _arr_.toSorted()",
+        "rule": "pure-ts/mutator-fn",
+      },
+      {
+        "line": "27:14 obj[enumVal].sort();",
+        "msg": "If callee type is Array, Do not call mutator Array.prototype.sort - instead create a new array via _arr_.toSorted()",
+        "rule": "pure-ts/mutator-fn",
+      },
+      {
+        "keep": true,
+        "line": "29:41 /(group)/.exec('group')?.[0].split('o').sort();",
+        "msg": "Do not call mutator Array.prototype.sort - instead create a new array via _arr_.toSorted()",
+        "nodeTypeRequired": {
+          "startPos": 486,
+          "typeReq": "=> Array",
+        },
+        "rule": "pure-ts/mutator-fn",
+        "tscType": "{ (separator: string | RegExp, limit?: number | undefined): string[]; (splitter: { [Symbol.split](string: string, limit?: number | undefined): string[]; }, limit?: number | undefined): ...; } | undefined",
+      },
+    ],
+    "file": "test/paired-tests/mutator-fn-type-aware/fixture-err/err.ts",
+  },
+]
+`;

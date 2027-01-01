@@ -5,17 +5,17 @@ exports[`mutator-fn-for-array err > should work 1`] = `
   {
     "errs": [
       {
-        "line": "2:11 [1, 2, 3].copyWithin(0, 1);",
+        "line": "2:19 arr.map(el => el).copyWithin(0, 1);",
         "msg": "Do not call mutator Array.prototype.copyWithin - instead create a new array - like via [..._arr_.slice(), ..._arr_.slice()]",
         "rule": "pure-ts/mutator-fn",
       },
       {
-        "line": "3:8 [1, 2].fill(1);",
+        "line": "3:19 arr.map(el => el).fill(1);",
         "msg": "Do not call mutator Array.prototype.fill - instead create a new array - like via _arr_.map()",
         "rule": "pure-ts/mutator-fn",
       },
       {
-        "line": "4:14 new Array(2).pop();",
+        "line": "4:19 arr.map(el => el).pop();",
         "msg": "Do not call mutator Array.prototype.pop - instead create a new array - like via _arr_.slice(0, _arr_.length - 1)",
         "rule": "pure-ts/mutator-fn",
       },
