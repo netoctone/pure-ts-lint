@@ -40,6 +40,12 @@ Run
 ptsl
 ```
 
+For "typeAware" option to work also need `typescript@7.1` or above
+
+```sh
+npm install -g typescript@7.1
+```
+
 ### If installing locally
 
 After installing locally npm package `pure-ts-lint`
@@ -51,6 +57,8 @@ Or run
 ```sh
 ./node_modules/.bin/ptsl
 ```
+
+For "typeAware" option to work need to install `typescript@7.1` or above alongside `pure-ts-lint`.
 
 ## Rules
 
@@ -169,8 +177,18 @@ Since v0.0.25 it is possible to enable type-awareness for `pure-ts/mutator-fn` r
 
 In this case the array mutator method call errors are dropped if the callee type is proven to be different from Array.
 
-This feature depends on `typescript` 7 optional peer dependency.
-If `typescript` 7 is not installed alongside `pure-ts-lint`, "typeAware" will fail with `Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'typescript' imported from ...`
+This feature depends on `typescript` 7.1 optional peer dependency.
+If `typescript` is not installed alongside `pure-ts-lint`, "typeAware" will fail with `Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'typescript' imported from ...`
+
+Or if `typescript` installed is below 7.1 - with `Error [ERR_MODULE_NOT_FOUND]: Cannot find module '.../node_modules/typescript/sync' imported from .../node_modules/pure-ts-lint/dist/type-aware.js`
+
+<details>
+<summary>Or a bit different errors if using yarn pnp</summary>
+
+No typecript - `Error: pure-ts-lint tried to access typescript (a peer dependency) but it isn't provided by your application; this makes the require call ambiguous and unsound. Required package: typescript (via "typescript/sync") Required by: pure-ts-lint`
+
+Low typescript version - `Error: Qualified path resolution failed: we looked for the following paths, but none could be accessed. Source path: .../node_modules/typescript/sync`
+</details>
 
 Examples of _correct_ code for pure-ts/mutator-fn rule with "typeAware" enabled:
 
@@ -193,10 +211,12 @@ new Some().sort();
 ```
 
 <details>
-  <summary>typeAware implementation details</summary>
+<summary>typeAware implementation details</summary>
 
 First the main fast linter creates candidate lint errors of array mutator method calls - to later verify that their callee type is Array.
+
 Then the slow `typescript` 7 is used to compile only the source files containing the candidate lint errors.
+
 After that the candidate lint errors with guaranteed non-Array callee type are dropped, while errors with Array or inconclusive callee type are kept.
 </details>
 
