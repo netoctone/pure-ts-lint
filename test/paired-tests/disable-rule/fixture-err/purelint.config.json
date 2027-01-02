@@ -1,0 +1,6 @@
+{
+  "rules": {
+    "pure-ts/immutable": false,
+    "pure-ts/typecast": null
+  }
+}

@@ -118,6 +118,7 @@ If "typeUnawareArrayMutators" option is enabled for this rule in `purelint.confi
 ```
 
 then it will also ban `Array.prototype` mutator functions like `Array.prototype.push()`.
+
 Beware that this option also bans non-mutator methods with same names as array mutator methods (copyWithin, fill, pop, push, reverse, shift, sort, splice, unshift), since the implementation that is simple and fast is not aware of types.
 
 Examples of _incorrect_ code:
@@ -247,6 +248,57 @@ const z = (array: (string | null)[]): string[] => {
 z([null, '', 'str']);
 ```
 
+## Configuration file
+
+`ptsl` will read configuration file `purelint.config.json` if it's present in current working directory.
+
+It allows to configure `rules` and `ignore files`:
+
+### Configure rules
+
+To configure rule options use "rules" config field and the rule's name:
+
+`purelint.config.json`
+
+```json
+{
+  "rules": {
+    "pure-ts/mutator-fn": { "typeAware": true }
+  }
+}
+```
+
+It also allows to disable a rule via `false` or `null`:
+
+```json
+{
+  "rules": {
+    "pure-ts/mutator-fn": null,
+    "pure-ts/immutable": false
+  }
+}
+```
+
+### Configure ignore files
+
+`**/node_modules` and `**/dist` folders are always ignored.
+
+Additional files/folders to ignore can be defined in "exclude" config field. Example:
+
+`purelint.config.json`
+
+```json
+{
+  "exclude": ["test", "**/__tests__/*.spec.ts"]
+}
+```
+
+`exclude` is a list of glob patterns to be excluded, relative to `pwd`.
+
+It is passed to `node:fs` `globSync`'s `exclude` option.
+
+Negation patterns (e.g. '!file.ts') are not supported.
+
 ## Disable rules
 
 Supports an advanced function-scope single-line comment `// ptsl-disable-fn`
@@ -300,24 +352,6 @@ for (let i = 0; i < 10; i += 1) {
 let x = 0; // ptsl-disable-line pure-ts/immutable
 let y = 1; // ptsl-disable-line immutable
 ```
-
-## Ignore files
-
-`**/node_modules` and `**/dist` folders are always ignored.
-
-Additional files/folders to ignore can be defined in a config file `purelint.config.json`. Example:
-
-```json
-{
-  "exclude": ["test", "**/__tests__/*.spec.ts"]
-}
-```
-
-`exclude` is a list of glob patterns to be excluded, relative to `pwd`.
-
-It is passed to `node:fs` `globSync`'s `exclude` option.
-
-Negation patterns (e.g. '!file.ts') are not supported.
 
 ## Bulk suppressions
 

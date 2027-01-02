@@ -39,6 +39,7 @@ interface LinterContext {
   // in the following Map:
   rowToTopFnBodyComment: MapRowToDisabledRules;
   fnBodyDisabledRules: DisabledLintRule[];
+  rulesConfig: Record<string, unknown>;
   typeAwareMutators: boolean;
   typeUnawareArrayMutators: Set<string>;
 }
@@ -51,6 +52,10 @@ interface LintErr extends LintErrorBase {
 // utils:
 
 const filterLintErr = (ctx: LinterContext, err: LintErr): LintErr[] => {
+  const ruleConfig = ctx.rulesConfig[err.rule];
+  if (ruleConfig === null || ruleConfig === false) {
+    return [];
+  }
   if (ctx.fnBodyDisabledRules.includes('all') || ctx.fnBodyDisabledRules.includes(err.rule)) {
     return [];
   }
@@ -787,7 +792,7 @@ const genRowToDisabledRules = (
 
 export const parseAndLint = (
   filePath: string,
-  config: Pick<LinterContext, 'typeAwareMutators' | 'typeUnawareArrayMutators'>
+  config: Pick<LinterContext, 'rulesConfig' | 'typeAwareMutators' | 'typeUnawareArrayMutators'>
 ): LintError[] => {
   const bytes = readFileSync(filePath);
   const programString = bytes.toString();
@@ -807,6 +812,7 @@ export const parseAndLint = (
     rowToDisabledRules,
     rowToTopFnBodyComment,
     fnBodyDisabledRules: [],
+    rulesConfig: config.rulesConfig,
     typeAwareMutators: config.typeAwareMutators && isTsFile,
     typeUnawareArrayMutators: config.typeUnawareArrayMutators
   };

@@ -1,0 +1,16 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`disable-rule err > should work 1`] = `
+[
+  {
+    "errs": [
+      {
+        "line": "3:8 Object.assign(a, { 0: '0' });",
+        "msg": "Do not call mutator Object.assign(_oldObject_) - instead create a new object via object literal with spread syntax - like { ..._oldObject_, _newField_: _newValue_ }",
+        "rule": "pure-ts/mutator-fn",
+      },
+    ],
+    "file": "test/paired-tests/disable-rule/fixture-err/err.ts",
+  },
+]
+`;

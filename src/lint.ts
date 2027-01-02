@@ -51,9 +51,6 @@ const config = {
   ...(existsSync(configFile) ? JSON.parse(readFileSync(configFile).toString()) : {})
 };
 
-const typeAwareMutators = !!config.rules?.['pure-ts/mutator-fn']?.typeAware;
-const typeAware = typeAwareMutators;
-
 const globConfig = {
   exclude: Array.from(new Set(['**/node_modules', '**/dist', ...(config.exclude || [])]))
 };
@@ -67,11 +64,15 @@ const files = globSync(
   globConfig
 );
 
-const typeUnawareArrayMutatorsRaw = config.rules?.['pure-ts/mutator-fn']?.typeUnawareArrayMutators;
+const rulesConfig = config.rules ?? {};
+const typeAwareMutators = !!rulesConfig['pure-ts/mutator-fn']?.typeAware;
+const typeAware = typeAwareMutators;
+
+const typeUnawareArrayMutatorsRaw = rulesConfig['pure-ts/mutator-fn']?.typeUnawareArrayMutators;
 const typeUnawareArrayMutators = typeUnawareArrayMutatorsRaw ? arrayMutators : new Set<string>();
 // prettier-ignore
 const filesErrs0: FileAndErrs[] = files
-  .map((file) => ({ file, errs: parseAndLint(file, { typeAwareMutators, typeUnawareArrayMutators }) }))
+  .map((file) => ({ file, errs: parseAndLint(file, { rulesConfig, typeAwareMutators, typeUnawareArrayMutators }) }))
   .filter(({ errs }) => errs.length > 0);
 
 const startTypeAwareAt = new Date().getTime();
